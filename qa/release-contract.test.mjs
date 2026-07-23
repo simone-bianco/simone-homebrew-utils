@@ -90,7 +90,7 @@ for (const name of ["domHelpers", "foundryHelpers", "hashHelpers"]) {
 }
 
 const sourceFiles = (await walk(root)).filter((path) => [".js", ".mjs"].includes(extname(path)));
-assert.equal(sourceFiles.length, 30, "release source must contain the reviewed 30 JS/MJS files");
+assert.equal(sourceFiles.length, 31, "release source must contain the reviewed 31 JS/MJS files");
 const staticImportPattern = /(?:import|export)\s+(?:[^"']*?\s+from\s+)?["'](\.[^"']+)["']/g;
 const dynamicImportPattern = /import\(\s*["'](\.[^"']+)["']\s*\)/g;
 let staticImportCount = 0;
@@ -133,6 +133,13 @@ assert.match(workflow, /\(cd dist\/package && zip -r \.\.\/simone-homebrew\.zip 
 assert.match(workflow, /cp module\.json dist\/module\.json/);
 assert.match(workflow, /dist\/module\.json dist\/simone-homebrew\.zip/);
 assert.match(workflow, /gh release (?:upload|create)/);
+assert.match(workflow, /secrets\.FOUNDRY_RELEASE_TOKEN/);
+assert.match(workflow, /publish-foundry-release\.mjs/);
+const foundryPublisher = await readFile(resolve(root, ".github/scripts/publish-foundry-release.mjs"), "utf8");
+assert.match(foundryPublisher, /https:\/\/foundryvtt\.com\/_api\/packages\/release_version\//);
+assert.match(foundryPublisher, /"dry-run": true/);
+assert.match(foundryPublisher, /retry-after/);
+assert.match(foundryPublisher, /Authorization: token/);
 
 const readme = await readFile(resolve(root, "README.md"), "utf8");
 const releaseGuide = await readFile(resolve(root, "RELEASE.md"), "utf8");
