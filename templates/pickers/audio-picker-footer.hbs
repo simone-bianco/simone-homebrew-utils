@@ -1,0 +1,28 @@
+<div class="saf-picker-footer">
+  <div class="saf-picker-pagination">
+    <span class="saf-picker-page-info">{{localize "SAF.AudioPicker.Results" count=totalFiltered}}</span>
+    <button type="button" class="saf-picker-page-btn saf-picker-page-random" title="{{localize "SAF.AudioPicker.RandomPage"}}">🎲</button>
+    {{#if showFirst}}
+    <button type="button" class="saf-picker-page-btn saf-picker-page-first" title="{{localize "SAF.AudioPicker.First"}}">&laquo;</button>
+    {{/if}}
+    {{#if hasPrev}}
+    <button type="button" class="saf-picker-page-btn saf-picker-page-prev" title="{{localize "SAF.AudioPicker.Prev"}}">&lsaquo;</button>
+    {{/if}}
+    {{#each pageNumbers}}
+    <button type="button" class="saf-picker-page-btn saf-picker-page-num {{#if (eq this.index ../page)}}active{{/if}}"
+            data-page="{{this.index}}">{{this.display}}</button>
+    {{/each}}
+    {{#if hasNext}}
+    <button type="button" class="saf-picker-page-btn saf-picker-page-next" title="{{localize "SAF.AudioPicker.Next"}}">&rsaquo;</button>
+    {{/if}}
+    {{#if showLast}}
+    <button type="button" class="saf-picker-page-btn saf-picker-page-last" title="{{localize "SAF.AudioPicker.Last"}}">&raquo;</button>
+    {{/if}}
+    <button type="button" class="saf-picker-page-btn saf-picker-page-nav" title="{{localize "SAF.AudioPicker.GoToPage"}}">☰</button>
+  </div>
+  <button type="button"
+          class="saf-picker-confirm-btn"
+          {{#unless selectedId}}disabled{{/unless}}>
+    {{localize "SAF.AudioPicker.ConfirmSelection"}}
+  </button>
+</div>

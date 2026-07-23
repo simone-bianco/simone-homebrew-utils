@@ -1,0 +1,251 @@
+/* ── Audio Picker Application ───────────────────────────────────────────────── */
+.saf-audio-picker-app .window-content.saf-picker-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-cool-5-90, #0b0a13e6);
+}
+
+.saf-audio-picker-app .saf-picker-content > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────────────── */
+.saf-audio-picker-app .saf-picker-header {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--color-border-dark, #444);
+  padding: 8px 12px 0;
+}
+
+/* ── Grid (scrollable) ──────────────────────────────────────────────────────── */
+.saf-audio-picker-app [data-application-part="grid"] {
+  flex: 1;
+  overflow-y: auto !important;
+  min-height: 0;
+}
+
+/* ── Grid Wrapper ──────────────────────────────────────────────────────────── */
+.saf-audio-picker-app [data-application-part="footer"] {
+  flex-shrink: 0;
+  border-top: 1px solid var(--color-border-dark, #333);
+  background: var(--color-cool-5-95, #0a0912);
+  padding: 8px 12px;
+}
+
+/* ── Grid Wrapper ──────────────────────────────────────────────────────────── */
+.saf-picker-grid-wrapper {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.saf-picker-grid-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px;
+  align-content: flex-start;
+  flex: 1;
+}
+
+/* ── Audio Cards ───────────────────────────────────────────────────────────── */
+.saf-audio-card {
+  width: 170px;
+  border: 2px solid var(--color-border-dark, #444);
+  border-radius: 6px;
+  background: rgba(255,255,255,.03);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+  position: relative;
+}
+
+.saf-audio-card:hover {
+  background: rgba(255,255,255,.06);
+}
+
+.saf-audio-card.selected {
+  border-color: var(--color-warm-1, #ee9b3a);
+  background: rgba(238,155,58,.08);
+}
+
+.saf-audio-card.previewing {
+  border-color: var(--color-success, #3bb450);
+  background: rgba(59,180,80,.06);
+}
+
+/* ── Audio Card Icon ────────────────────────────────────────────────────────── */
+.saf-audio-card-icon {
+  width: 100%;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,.04);
+  font-size: 36px;
+  color: var(--color-text-secondary, #666);
+}
+
+/* ── Preview Button ────────────────────────────────────────────────────────── */
+.saf-audio-preview-btn {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-border, #555);
+  border-radius: 50%;
+  background: rgba(255,255,255,.06);
+  color: var(--color-text, #ddd);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  transition: all .15s;
+  z-index: 2;
+  padding: 0;
+}
+
+.saf-audio-preview-btn:hover {
+  background: var(--color-success, #3bb450);
+  border-color: var(--color-success, #3bb450);
+  color: #fff;
+}
+
+.saf-audio-preview-btn.is-playing {
+  background: var(--color-success, #3bb450);
+  border-color: var(--color-success, #3bb450);
+  color: #fff;
+}
+
+.saf-audio-card .saf-picker-card-label {
+  padding: 8px 28px 4px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text, #ddd);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.saf-audio-card .saf-picker-card-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 8px 8px;
+}
+
+.saf-audio-ext-badge {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(255,255,255,.08);
+  color: var(--color-text-secondary, #888);
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: .5px;
+}
+
+.saf-audio-card .saf-picker-tag-auto {
+  background: rgba(120, 160, 255, 0.14);
+  color: var(--color-text, #ddd);
+  border: 1px solid rgba(120, 160, 255, 0.25);
+}
+
+/* ── Audio Picker Trigger Button (in aura editor) ──────────────────────────── */
+.saf-audio-picker-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border, #555);
+  border-radius: 4px;
+  background: rgba(255,255,255,.04);
+  color: var(--color-text, #ddd);
+  cursor: pointer;
+  font-size: 13px;
+  transition: border-color .15s, background .15s;
+}
+
+.saf-audio-picker-trigger:hover {
+  border-color: var(--color-warm-1, #ee9b3a);
+  background: rgba(238,155,58,.06);
+}
+
+.saf-audio-picker-trigger .fa-volume-up {
+  flex-shrink: 0;
+  color: var(--color-warm-1, #ee9b3a);
+}
+
+.saf-audio-picker-trigger .fa-search {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--color-text-secondary, #888);
+}
+
+.saf-audio-file-label {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Audio Tab Fields ──────────────────────────────────────────────────────── */
+.saf-audio-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.saf-audio-fieldset {
+  border: 1px solid var(--color-border, #444);
+  border-radius: 6px;
+  padding: 12px 16px;
+}
+
+.saf-audio-fieldset legend {
+  padding: 0 8px;
+  font-weight: 600;
+  color: var(--color-text, #ddd);
+}
+
+.saf-audio-fieldset legend .fa-sync-alt,
+.saf-audio-fieldset legend .fa-door-open {
+  color: var(--color-warm-1, #ee9b3a);
+  margin-right: 4px;
+}
+
+.saf-audio-volume-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.saf-audio-volume-row input[type="range"] {
+  flex: 1;
+}
+
+.saf-audio-volume-value {
+  min-width: 36px;
+  font-size: 12px;
+  text-align: right;
+  color: var(--color-text-secondary, #888);
+}
+
+/* ── Grant Trigger Audio ───────────────────────────────────────────────────── */
+.saf-grant-trigger-audio {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--color-border, #444);
+}
+
+.saf-grant-trigger-audio .saf-audio-picker-trigger {
+  margin-top: 4px;
+}

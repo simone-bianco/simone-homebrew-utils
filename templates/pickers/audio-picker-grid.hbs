@@ -1,0 +1,30 @@
+<div class="saf-picker-grid-wrapper">
+  <div class="saf-picker-grid-inner">
+    {{#if sounds.length}}
+      {{#each sounds}}
+      <div class="saf-picker-card saf-audio-card {{#if _selected}}selected{{/if}} {{#if _favorite}}favorite{{/if}} {{#if _previewing}}previewing{{/if}}"
+           data-audio-id="{{id}}" data-audio-path="{{path}}">
+        <button type="button" class="saf-picker-star" title="{{#if _favorite}}Remove from Favorites{{else}}Add to Favorites{{/if}}">{{#if _favorite}}★{{else}}☆{{/if}}</button>
+        <div class="saf-audio-card-icon">
+          <i class="fas fa-music"></i>
+        </div>
+        <div class="saf-picker-card-label">{{label}}</div>
+        <div class="saf-picker-card-tags">
+          <span class="saf-audio-ext-badge">{{extension}}</span>
+          <span class="saf-picker-tag">{{category}}</span>
+          {{#each visibleTags}}
+          <span class="saf-picker-tag saf-picker-tag-auto">{{this}}</span>
+          {{/each}}
+        </div>
+        <button type="button" class="saf-audio-preview-btn {{#if _previewing}}is-playing{{/if}}"
+                data-preview-audio="{{id}}"
+                title="{{#if _previewing}}Stop preview{{else}}Preview{{/if}}">
+          <i class="{{#if _previewing}}fas fa-stop{{else}}fas fa-play{{/if}}"></i>
+        </button>
+      </div>
+      {{/each}}
+    {{else}}
+      <div class="saf-picker-empty">No sounds found.</div>
+    {{/if}}
+  </div>
+</div>

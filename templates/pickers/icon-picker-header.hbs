@@ -1,0 +1,18 @@
+<div class="saf-picker-header">
+  <input type="text" name="search" class="saf-picker-search-input" value="{{searchQuery}}"
+         placeholder="Search icons..." autofocus>
+  <div class="saf-picker-tabs">
+    <button type="button" class="saf-picker-tab {{#if (eq activeCategory 'all')}}active{{/if}}"
+            data-category="all">All</button>
+    {{#each locations}}
+    <button type="button" class="saf-picker-tab {{#if (eq ../activeCategory id)}}active{{/if}}"
+            data-category="{{id}}">
+      {{label}} ({{iconCount}})
+      {{#if removable}}<span class="saf-picker-tab-remove" data-remove-location="{{id}}" title="Remove location">&times;</span>{{/if}}
+    </button>
+    {{/each}}
+    <button type="button" class="saf-picker-tab saf-picker-tab-add" data-action="add-location" title="Add icon folder">
+      + Add Location
+    </button>
+  </div>
+</div>

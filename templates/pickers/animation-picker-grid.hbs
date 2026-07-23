@@ -1,0 +1,20 @@
+<div class="saf-picker-grid-wrapper">
+  <div class="saf-picker-grid-inner">
+    {{#if effects.length}}
+      {{#each effects}}
+      <div class="saf-picker-card {{#if _selected}}selected{{/if}} {{#if _favorite}}favorite{{/if}}"
+           data-effect-id="{{id}}">
+        <button type="button" class="saf-picker-star" title="{{#if _favorite}}Remove from Favorites{{else}}Add to Favorites{{/if}}">{{#if _favorite}}★{{else}}☆{{/if}}</button>
+        <video data-src="{{previewUrl}}" preload="none" muted loop playsinline
+               class="saf-picker-preview"></video>
+        <div class="saf-picker-card-label">{{label}}</div>
+        <div class="saf-picker-card-tags">
+          {{#each tags}}<span class="saf-picker-tag">{{this}}</span>{{/each}}
+        </div>
+      </div>
+      {{/each}}
+    {{else}}
+      <div class="saf-picker-empty">No effects found.</div>
+    {{/if}}
+  </div>
+</div>

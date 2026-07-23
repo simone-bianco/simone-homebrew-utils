@@ -1,0 +1,11 @@
+{
+  "name": "simone-homebrew-utils",
+  "version": "1.0.0",
+  "description": "Shared Foundry VTT utilities, picker integrations, transactional helpers, and an optional secure connector configuration UI.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test qa/lane-a-core.test.mjs qa/release-contract.test.mjs",
+    "validate:release": "node qa/release-contract.test.mjs"
+  }
+}

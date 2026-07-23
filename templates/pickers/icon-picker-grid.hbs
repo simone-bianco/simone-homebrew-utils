@@ -1,0 +1,19 @@
+<div class="saf-picker-grid-wrapper">
+  <div class="saf-picker-grid-inner">
+    {{#if icons.length}}
+      {{#each icons}}
+      <div class="saf-picker-card {{#if _selected}}selected{{/if}} {{#if _favorite}}favorite{{/if}}"
+           data-effect-id="{{id}}">
+        <button type="button" class="saf-picker-star" title="{{#if _favorite}}Remove from Favorites{{else}}Add to Favorites{{/if}}">{{#if _favorite}}★{{else}}☆{{/if}}</button>
+        <img src="{{path}}" class="saf-picker-preview" loading="lazy" alt="{{label}}">
+        <div class="saf-picker-card-label">{{label}}</div>
+        <div class="saf-picker-card-tags">
+          <span class="saf-picker-tag">{{_locLabel}}</span>
+        </div>
+      </div>
+      {{/each}}
+    {{else}}
+      <div class="saf-picker-empty">No icons found.</div>
+    {{/if}}
+  </div>
+</div>

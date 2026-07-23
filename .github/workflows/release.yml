@@ -1,0 +1,48 @@
+name: Release Foundry Module
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Run tests
+        run: npm test
+
+      - name: Validate JavaScript syntax
+        run: find scripts qa -type f \( -name "*.js" -o -name "*.mjs" \) -print0 | xargs -0 -n1 node --check
+
+      - name: Validate release contract and tag
+        run: npm run validate:release
+
+      - name: Build Foundry release assets
+        run: |
+          mkdir -p dist/package
+          cp module.json package.json README.md CHANGELOG.md LICENSE dist/package/
+          cp -R scripts styles templates dist/package/
+          (cd dist/package && zip -r ../simone-homebrew.zip .)
+          cp module.json dist/module.json
+
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/module.json dist/simone-homebrew.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/module.json dist/simone-homebrew.zip               --title "Simone Homebrew Utils $GITHUB_REF_NAME"               --generate-notes
+          fi

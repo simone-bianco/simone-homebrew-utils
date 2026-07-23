@@ -1,0 +1,13 @@
+<div class="saf-picker-header">
+  <input type="text" name="search" class="saf-picker-search-input" placeholder="Search sounds..." value="{{searchQuery}}" autocomplete="off" spellcheck="false">
+  <div class="saf-picker-tabs">
+    {{#each locations}}
+    <button type="button" class="saf-picker-tab{{#if (eq ../activeCategory id)}} active{{/if}}" data-category="{{id}}">
+      {{label}}
+      <span class="saf-picker-tab-count">{{soundCount}}</span>
+      {{#if removable}}<span class="saf-picker-tab-remove" data-remove-location="{{id}}" title="Remove location">&times;</span>{{/if}}
+    </button>
+    {{/each}}
+    <button type="button" class="saf-picker-tab saf-picker-tab-add" data-action="add-location">+ Add Location</button>
+  </div>
+</div>

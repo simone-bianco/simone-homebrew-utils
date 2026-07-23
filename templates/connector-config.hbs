@@ -1,0 +1,46 @@
+<fieldset>
+  <legend>Simone Tools Connector</legend>
+  <p class="notes">Configure the connection to the Simone Tools microservice.</p>
+
+  <div class="form-group">
+    <label for="connector-hostname">Hostname</label>
+    <div class="form-fields">
+      <input type="text" id="connector-hostname" name="hostname" value="{{hostname}}" placeholder="localhost">
+    </div>
+    <p class="hint">The hostname or IP address of the microservice.</p>
+  </div>
+
+  <div class="form-group">
+    <label for="connector-port">Port</label>
+    <div class="form-fields">
+      <input type="number" id="connector-port" name="port" value="{{port}}" placeholder="optional">
+    </div>
+    <p class="hint">Optional. Leave empty to use the default port.</p>
+  </div>
+
+  <div class="form-group">
+    <label for="connector-token">Bearer Token</label>
+    <div class="form-fields">
+      <input type="password" id="connector-token" name="token" value="" autocomplete="new-password" placeholder="{{#if hasStoredToken}}Stored token unchanged{{else}}Enter bearer token{{/if}}">
+    </div>
+    <p class="hint">Leave blank to keep the stored token. Stored credentials are never rendered back into the form.</p>
+    {{#if hasStoredToken}}
+    <label class="checkbox">
+      <input type="checkbox" name="clearToken"> Clear the stored bearer token on save
+    </label>
+    {{/if}}
+  </div>
+</fieldset>
+
+<div class="form-group connector-actions">
+  <button type="button" data-action="test-connection" class="test-connection-btn">
+    <i class="fa-solid fa-plug"></i> Test Connection
+  </button>
+  <button type="submit" class="save-btn">
+    <i class="fa-solid fa-floppy-disk"></i> Save
+  </button>
+</div>
+
+<div class="form-group connector-status" data-testid="connector-status" style="display:none;">
+  <p class="status-message"></p>
+</div>

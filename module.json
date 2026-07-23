@@ -1,0 +1,38 @@
+{
+  "id": "simone-homebrew",
+  "type": "module",
+  "title": "Simone Homebrew Utils",
+  "description": "Shared Foundry VTT utilities, picker integrations, transactional helpers, and an optional secure connector configuration UI.",
+  "version": "1.0.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "library": true,
+  "relationships": {
+    "requires": [],
+    "recommends": [],
+    "conflicts": []
+  },
+  "authors": [
+    {
+      "name": "Simone Bianco",
+      "url": "https://github.com/simone-bianco"
+    }
+  ],
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "styles": [
+    "styles/audio-picker.css",
+    "styles/animation-picker.css",
+    "styles/icon-picker.css"
+  ],
+  "url": "https://github.com/simone-bianco/simone-homebrew-utils",
+  "manifest": "https://github.com/simone-bianco/simone-homebrew-utils/releases/latest/download/module.json",
+  "download": "https://github.com/simone-bianco/simone-homebrew-utils/releases/download/v1.0.0/simone-homebrew.zip",
+  "readme": "https://github.com/simone-bianco/simone-homebrew-utils/blob/main/README.md",
+  "changelog": "https://github.com/simone-bianco/simone-homebrew-utils/blob/main/CHANGELOG.md",
+  "license": "https://github.com/simone-bianco/simone-homebrew-utils/blob/main/LICENSE",
+  "bugs": "https://github.com/simone-bianco/simone-homebrew-utils/issues"
+}
