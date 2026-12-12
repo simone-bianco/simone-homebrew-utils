@@ -5,7 +5,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "test": "node --test qa/lane-a-core.test.mjs qa/release-contract.test.mjs",
+    "test": "node --test qa/lane-a-core.test.mjs qa/release-contract.test.mjs qa/panel-feature-window.test.mjs",
     "validate:release": "node qa/release-contract.test.mjs"
   }
 }

@@ -90,7 +90,9 @@ for (const name of ["domHelpers", "foundryHelpers", "hashHelpers"]) {
 }
 
 const sourceFiles = (await walk(root)).filter((path) => [".js", ".mjs"].includes(extname(path)));
-assert.equal(sourceFiles.length, 31, "release source must contain the reviewed 31 JS/MJS files");
+assert.equal(sourceFiles.length, 33, 'reviewed release inventory including the panel workspace surface and test');
+assert.ok(sourceFiles.includes(resolve(root,'scripts/core/panel-feature-window.js')));
+assert.ok(sourceFiles.includes(resolve(root,'qa/panel-feature-window.test.mjs')));
 const staticImportPattern = /(?:import|export)\s+(?:[^"']*?\s+from\s+)?["'](\.[^"']+)["']/g;
 const dynamicImportPattern = /import\(\s*["'](\.[^"']+)["']\s*\)/g;
 let staticImportCount = 0;
@@ -109,7 +111,7 @@ for (const sourcePath of sourceFiles) {
     }
   }
 }
-assert.equal(staticImportCount, 41, "reviewed static relative import count changed");
+assert.equal(staticImportCount, 43, "reviewed static relative import count changed");
 assert.equal(dynamicImportCount, 3, "reviewed dynamic relative import count changed");
 
 let moduleAssetReferences = 0;

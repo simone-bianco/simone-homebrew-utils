@@ -51,6 +51,9 @@ A static ESM surface is also available at `scripts/api.js` for modules that inte
 
 The connector is disabled until a GM configures a hostname. Remote hosts require HTTPS; HTTP is accepted only for localhost or private-network addresses. Credentials embedded in URLs are rejected. Bearer tokens are stored as client-scoped settings in the GM browser and are never rendered back into the settings form.
 
+## Native panel workspace (Foundry V14)
+
+`game.modules.get('simone-homebrew').api.panelWorkspace.createFeatureWindow` owns a single native ApplicationV2 surface. The host owns feature identity and may transfer it only after successful cleanup. Rejected cleanup blocks render and close; ownership must remain until teardown succeeds. `requestNativePopout()` (also used by the native detach header control) awaits `foundry.applications.detached.openWindow`, then adopts the existing application through native render `windowId`. Repeated requests coalesce; cancellation or timeout discards a late empty popup. A registered window ID remains reserved while its prior native open is unresolved. No additional client or direct `window.open` is used. A blocked popup leaves the feature internal. `windowRenderOptions(root)` scopes secondary dialogs to their native document.
 ## Compatibility
 
 - Foundry Virtual Tabletop 14

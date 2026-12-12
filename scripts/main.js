@@ -1,3 +1,4 @@
+import { createFeatureWindow, windowRenderOptions } from './core/panel-feature-window.js';
 import {
   CORE_ID,
   CORE_VERSION,
@@ -92,6 +93,7 @@ export function createPublicApi() {
     id: CORE_ID,
     version: CORE_VERSION,
     apiVersion: API_VERSION,
+    panelWorkspace: Object.freeze({createFeatureWindow, windowRenderOptions}),
     createLogger: (moduleId = CORE_ID) => createLogger(moduleId),
     settings: Object.freeze({ registerSetting, getSetting, setSetting }),
     Transaction,
