@@ -1,0 +1,24 @@
+<footer class="sip-image-footer">
+  {{#if showStatus}}<span class="sip-image-state" role="status" aria-live="polite">{{statusLabel}}</span>{{/if}}
+  {{#if pendingUploadCount}}
+    <div class="sip-image-recovery" role="status">
+      <span><i class="fa-solid fa-triangle-exclamation"></i> {{pendingUploadCount}} upload da verificare</span>
+      <button type="button" data-sip-action="reconcile" {{#if uploadBusy}}disabled{{/if}}>Verifica sul server</button>
+    </div>
+  {{/if}}
+  {{#if uploadMessage}}<p class="sip-image-upload-message" role="status">{{uploadMessage}}</p>{{/if}}
+  <div class="sip-image-selection-footer">
+    <span class="sip-image-count">{{resultCount}} immagini</span>
+    <nav class="sip-image-pages" aria-label="Pagine immagini">
+      <button type="button" data-sip-action="prev" {{#unless hasPrev}}disabled{{/unless}} title="Pagina precedente"><i class="fa-solid fa-chevron-left"></i></button>
+      {{#each pageButtons}}
+        {{#if ellipsis}}<span aria-hidden="true">…</span>{{else}}<button type="button" data-sip-page="{{index}}" class="{{#if current}}active{{/if}}" {{#if current}}aria-current="page"{{/if}} aria-label="Pagina {{label}}">{{label}}</button>{{/if}}
+      {{/each}}
+      <button type="button" data-sip-action="next" {{#unless hasNext}}disabled{{/unless}} title="Pagina successiva"><i class="fa-solid fa-chevron-right"></i></button>
+      <button type="button" data-sip-action="refresh" title="Aggiorna le librerie dal server"><i class="fa-solid fa-rotate"></i></button>
+    </nav>
+    <button type="button" data-sip-action="preview" title="Anteprima: {{selectedPath}}" aria-label="Anteprima immagine" {{#unless hasSelection}}disabled{{/unless}}><i class="fa-solid fa-expand"></i></button>
+    <button type="button" data-sip-action="cancel">Annulla</button>
+    <button type="button" data-sip-action="confirm" class="sip-image-confirm" title="{{selectedPath}}" {{#unless hasSelection}}disabled{{/unless}}>Usa immagine</button>
+  </div>
+</footer>

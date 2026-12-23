@@ -1,0 +1,21 @@
+{{#each directoryTree}}
+{{#if isFolder}}
+<li class="directory-item folder flexcol {{#if expanded}}expanded{{/if}}" data-folder-id="{{folderId}}" data-folder-name="{{name}}">
+  <header class="folder-header flexrow smd-folder-header" {{#if @root.canMutate}}draggable="true" data-folder-drag{{/if}}>
+    <i class="fa-solid {{#if expanded}}fa-folder-open{{else}}fa-folder{{/if}} fa-fw" inert></i>
+    <button type="button" class="folder-name ellipsis smd-name" data-directory-action="toggle-folder" aria-expanded="{{expanded}}" title="{{name}}" {{#if @root.search}}disabled{{/if}}>{{name}}</button>
+    <span class="smd-count">{{count}}</span>
+    {{#if @root.canMutate}}<button type="button" class="inline-control" data-directory-action="create-definition" title="{{@root.directoryLabels.createHere}}" aria-label="{{@root.directoryLabels.createHere}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
+    <button type="button" class="inline-control smd-more" data-directory-menu aria-haspopup="menu" title="{{@root.directoryLabels.actions}}" aria-label="{{@root.directoryLabels.actions}}: {{name}}"><i class="fa-solid fa-ellipsis-vertical" inert></i></button>
+  </header>
+  <ol class="subdirectory plain">{{> "modules/simone-homebrew/templates/directory-tree.hbs" directoryTree=children}}</ol>
+</li>
+{{else}}
+<li class="directory-item document flexrow smd-entry {{#unless valid}}smd-invalid{{/unless}}" {{#if valid}}draggable="true"{{/if}} data-definition-uuid="{{definitionUuid}}" data-revision="{{revision}}">
+  <img class="thumbnail" src="{{icon}}" alt="" loading="lazy" draggable="false">
+  <button type="button" class="entry-name ellipsis smd-name" data-directory-action="edit-definition" title="{{name}} · {{revision}}">{{name}}</button>
+  {{#if badge}}<span class="smd-count">{{badge}}</span>{{/if}}
+  <button type="button" class="inline-control smd-more" data-directory-menu aria-haspopup="menu" title="{{@root.directoryLabels.actions}}" aria-label="{{@root.directoryLabels.actions}}: {{name}}"><i class="fa-solid fa-ellipsis-vertical" inert></i></button>
+</li>
+{{/if}}
+{{/each}}

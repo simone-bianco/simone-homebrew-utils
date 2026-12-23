@@ -1,6 +1,6 @@
 const DEFAULT_MODULE_ID = "simone-homebrew";
 
-import { getIconCatalog, invalidateIconCatalog, scanIconDirectory, addUserLocation, removeUserLocation } from "./icon-catalog.js";
+import { getIconCatalog, hydrateIconCatalog, invalidateIconCatalog, scanIconDirectory, addUserLocation, removeUserLocation, makeUserLocationId, sameLocationPath } from "./icon-catalog.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -37,6 +37,8 @@ export class IconPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   #favoriteSet = new Set();
   #autoSelectDone = false;
   #callerModuleId = DEFAULT_MODULE_ID;
+  #hydrationStarted = false;
+  #hydrationComplete = false;
 
   constructor(options = {}) {
     super(options);
@@ -54,20 +56,30 @@ export class IconPicker extends HandlebarsApplicationMixin(ApplicationV2) {
       catch (err) { console.warn(`[${DEFAULT_MODULE_ID}:IconPicker] catalog error:`, err); this.#catalog = { locations: [] }; }
     }
 
-    // Auto-select: detect location + page for current icon
+    if (!this.#hydrationStarted) {
+      this.#hydrationStarted = true;
+      void hydrateIconCatalog().then(() => {
+        this.#hydrationComplete = true;
+        this.#catalog = getIconCatalog();
+        this.render({ parts: ["header", "grid", "footer"] });
+      }).catch(error => {
+        this.#hydrationComplete = true;
+        console.warn(`[${DEFAULT_MODULE_ID}:IconPicker] hydration failed:`, error);
+      });
+    }
+
+    // Auto-select: keep retrying until async catalog hydration either finds the icon or completes.
     if (!this.#autoSelectDone && this.#current && this.#current !== "none" && this.#catalog) {
-      this.#autoSelectDone = true;
+      let found = false;
       for (const loc of (this.#catalog.locations ?? [])) {
-        for (const icon of (loc.icons ?? [])) {
-          if (icon.id === this.#current || icon.path === this.#current) {
-            this.#activeCategory = loc.id;
-            const idx = (loc.icons ?? []).findIndex(i => i.id === this.#current || i.path === this.#current);
-            if (idx >= 0) this.#page = Math.floor(idx / IconPicker.PAGE_SIZE);
-            break;
-          }
-        }
-        if (this.#activeCategory !== "all") break;
+        const idx = (loc.icons ?? []).findIndex(i => i.id === this.#current || i.path === this.#current);
+        if (idx < 0) continue;
+        this.#activeCategory = loc.id;
+        this.#page = Math.floor(idx / IconPicker.PAGE_SIZE);
+        found = true;
+        break;
       }
+      if (found || this.#hydrationComplete) this.#autoSelectDone = true;
     }
 
     // Build favorites
@@ -95,6 +107,7 @@ export class IconPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 
     const q = (this.#searchQuery ?? "").trim().toLowerCase();
     if (q) all = all.filter(icon =>
+      (icon.searchText ?? "").includes(q) ||
       (icon.label ?? "").toLowerCase().includes(q) ||
       (icon._locLabel ?? "").toLowerCase().includes(q) ||
       (icon.path ?? "").toLowerCase().includes(q)
@@ -128,6 +141,7 @@ export class IconPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     const locList = locs.map(loc => {
       let icons = loc.icons ?? [];
       if (q) icons = icons.filter(icon =>
+        (icon.searchText ?? "").includes(q) ||
         (icon.label ?? "").toLowerCase().includes(q) ||
         (icon.path ?? "").toLowerCase().includes(q)
       );
@@ -137,6 +151,7 @@ export class IconPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     if (favoriteIcons.length > 0) {
       let favFiltered = favoriteIcons;
       if (q) favFiltered = favFiltered.filter(icon =>
+        (icon.searchText ?? "").includes(q) ||
         (icon.label ?? "").toLowerCase().includes(q) ||
         (icon.path ?? "").toLowerCase().includes(q)
       );
@@ -338,7 +353,8 @@ export class IconPicker extends HandlebarsApplicationMixin(ApplicationV2) {
         // Extract directory from the selected file
         const dirPath = filePath.substring(0, filePath.lastIndexOf("/") + 1);
         const label = dirPath.replace(/\/$/, "").split("/").pop() || "Custom Icons";
-        const id = `user:${dirPath.replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "")}`;
+        const existing = (this.#catalog?.locations ?? []).find(loc => loc.removable && sameLocationPath(loc.path, dirPath));
+        const id = existing?.id ?? makeUserLocationId(dirPath);
 
         // Scan the directory for image files
         const files = await scanIconDirectory(dirPath);
@@ -356,7 +372,8 @@ export class IconPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 
         // Reload catalog and re-render
         invalidateIconCatalog();
-        this.#catalog = getIconCatalog();
+        this.#catalog = await hydrateIconCatalog();
+        this.#hydrationComplete = true;
         this.#activeCategory = id;
         this.#page = 0;
         this.render();
@@ -371,7 +388,8 @@ export class IconPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!locationId || locationId === "default") return;
     await removeUserLocation(locationId);
     invalidateIconCatalog();
-    this.#catalog = getIconCatalog();
+    this.#catalog = await hydrateIconCatalog();
+    this.#hydrationComplete = true;
     if (this.#activeCategory === locationId) {
       this.#activeCategory = "all";
       this.#page = 0;

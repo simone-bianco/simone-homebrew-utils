@@ -7,7 +7,8 @@
         <button type="button" class="saf-picker-star" title="{{#if _favorite}}Remove from Favorites{{else}}Add to Favorites{{/if}}">{{#if _favorite}}★{{else}}☆{{/if}}</button>
         <video data-src="{{previewUrl}}" preload="none" muted loop playsinline
                class="saf-picker-preview"></video>
-        <div class="saf-picker-card-label">{{label}}</div>
+        <div class="saf-picker-card-label" title="{{label}}">{{label}}</div>
+        {{#if pathLabel}}<div class="saf-picker-card-path" title="{{pathLabel}}">{{pathLabel}}</div>{{/if}}
         <div class="saf-picker-card-tags">
           {{#each tags}}<span class="saf-picker-tag">{{this}}</span>{{/each}}
         </div>

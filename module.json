@@ -26,7 +26,9 @@
   "styles": [
     "styles/audio-picker.css",
     "styles/animation-picker.css",
-    "styles/icon-picker.css"
+    "styles/icon-picker.css",
+    "styles/image-picker.css",
+    "styles/hover-card.css"
   ],
   "url": "https://github.com/simone-bianco/simone-homebrew-utils",
   "manifest": "https://github.com/simone-bianco/simone-homebrew-utils/releases/latest/download/module.json",

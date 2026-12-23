@@ -64,6 +64,7 @@ for (const path of [
   ".gitignore",
   "scripts/main.js",
   "scripts/api.js",
+  "scripts/core/argon-target-tutorial.js",
   ".github/workflows/release.yml",
 ]) {
   const fullPath = resolve(root, path);
@@ -90,9 +91,34 @@ for (const name of ["domHelpers", "foundryHelpers", "hashHelpers"]) {
 }
 
 const sourceFiles = (await walk(root)).filter((path) => [".js", ".mjs"].includes(extname(path)));
-assert.equal(sourceFiles.length, 33, 'reviewed release inventory including the panel workspace surface and test');
+assert.equal(sourceFiles.length, 95, 'reviewed release inventory including the panel workspace surface and test');
 assert.ok(sourceFiles.includes(resolve(root,'scripts/core/panel-feature-window.js')));
 assert.ok(sourceFiles.includes(resolve(root,'qa/panel-feature-window.test.mjs')));
+assert.ok(sourceFiles.includes(resolve(root,'scripts/core/compatibility.js')));
+assert.ok(sourceFiles.includes(resolve(root,'qa/compatibility.test.mjs')));
+assert.ok(sourceFiles.includes(resolve(root,'scripts/app/forge-campaign-menu.mjs')));
+assert.ok(sourceFiles.includes(resolve(root,'qa/forge-campaign-menu.test.mjs')));
+for (const file of ['image-paths','image-roots','image-query','image-cache','image-catalog','image-thumbnails','image-upload','image-settings','image-picker'])
+  assert.ok(sourceFiles.includes(resolve(root,`scripts/pickers/image/${file}.js`)),`required image-library source missing: ${file}`);
+assert.ok(sourceFiles.includes(resolve(root,'scripts/pickers/image/image-native-adapter.js')),
+  'required optional native FilePicker image adapter must be packaged');
+for (const file of ['image-domain','image-catalog','image-upload'])
+  assert.ok(sourceFiles.includes(resolve(root,`qa/${file}.test.mjs`)),`image-library QA missing: ${file}`);
+assert.ok(sourceFiles.includes(resolve(root,'scripts/core/light-presentation.js')));
+assert.ok(sourceFiles.includes(resolve(root,'qa/light-presentation.test.mjs')));
+assert.ok(sourceFiles.includes(resolve(root,'scripts/core/video-play-compat.js')));
+assert.ok(sourceFiles.includes(resolve(root,'qa/video-play-compat.test.mjs')));
+assert.ok(sourceFiles.includes(resolve(root,'scripts/core/scrolling-text-compat.js')));
+assert.ok(sourceFiles.includes(resolve(root,'qa/scrolling-text-compat.test.mjs')));
+assert.ok(sourceFiles.includes(resolve(root,'qa/vendor-lifecycle.test.mjs')));
+assert.ok(sourceFiles.includes(resolve(root, 'scripts/core/import-priority.js')));
+assert.ok(sourceFiles.includes(resolve(root, 'qa/import-priority.test.mjs')));
+assert.ok(sourceFiles.includes(resolve(root, 'scripts/core/target-highlight.js')));
+assert.ok(sourceFiles.includes(resolve(root, 'qa/target-highlight.test.mjs')));
+assert.ok(sourceFiles.includes(resolve(root, 'scripts/core/gwm-toggle-compat.js')));
+  assert.ok(sourceFiles.includes(resolve(root, 'qa/gwm-toggle-compat.test.mjs')));
+  assert.ok(sourceFiles.includes(resolve(root, 'scripts/core/gwm-presentation.js')));
+  assert.ok(sourceFiles.includes(resolve(root, 'qa/gwm-presentation.test.mjs')));
 const staticImportPattern = /(?:import|export)\s+(?:[^"']*?\s+from\s+)?["'](\.[^"']+)["']/g;
 const dynamicImportPattern = /import\(\s*["'](\.[^"']+)["']\s*\)/g;
 let staticImportCount = 0;
@@ -111,8 +137,8 @@ for (const sourcePath of sourceFiles) {
     }
   }
 }
-assert.equal(staticImportCount, 43, "reviewed static relative import count changed");
-assert.equal(dynamicImportCount, 3, "reviewed dynamic relative import count changed");
+assert.equal(staticImportCount, 142, "reviewed static imports including per-feature compatibility and QA");
+assert.equal(dynamicImportCount, 4, "reviewed dynamic relative imports: prior 3 plus native async audio preview regression");
 
 let moduleAssetReferences = 0;
 for (const sourcePath of (await walk(root)).filter((path) => [".js", ".mjs", ".hbs", ".css"].includes(extname(path)))) {

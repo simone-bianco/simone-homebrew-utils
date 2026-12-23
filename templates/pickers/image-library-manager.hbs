@@ -1,0 +1,19 @@
+<section class="sip-image-library-manager">
+  <p>Configura le directory immagini già esistenti sotto <code>Data</code>. Le immagini al loro interno saranno ricercate ricorsivamente, senza essere spostate.</p>
+  <p class="hint"><i class="fa-solid fa-shield-halved"></i> <strong>Solo GM</strong> significa nascosto nel picker dei giocatori: non equivale a una protezione degli URL sul server.</p>
+  <div class="sip-image-settings-toolbar"><button type="button" data-sip-action="add"><i class="fa-solid fa-folder-plus"></i> Aggiungi libreria</button></div>
+  {{#unless hasRoots}}<p class="sip-image-empty">Nessuna libreria. Aggiungine una per rendere il picker utilizzabile.</p>{{/unless}}
+  <div class="sip-image-root-list">
+    {{#each roots}}
+      <article class="sip-image-root-row">
+        <div class="sip-image-root-info">{{#if label}}<strong>{{label}}</strong>{{/if}}<code>{{#if public}}[public] {{/if}}{{path}}</code><small>{{#if gm}}GM{{else}}GM + Player{{/if}} · {{#if writable}}Upload consentito nel picker{{else}}Sola lettura{{/if}}</small></div>
+        <div class="sip-image-root-buttons">
+          <button type="button" class="{{#if gmDefault}}active{{/if}}" data-sip-action="default-gm" data-id="{{id}}" title="Predefinita per gli upload in Tutti / GM" {{#unless writable}}disabled{{/unless}}>GM ★</button>
+          <button type="button" class="{{#if playerDefault}}active{{/if}}" data-sip-action="default-player" data-id="{{id}}" title="Predefinita per gli upload in Tutti / Player" {{#if gm}}disabled{{/if}} {{#unless writable}}disabled{{/unless}}>Player ★</button>
+          <button type="button" data-sip-action="edit" data-id="{{id}}" title="Modifica"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" data-sip-action="remove" data-id="{{id}}" title="Rimuovi dalla libreria, senza cancellare file"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </article>
+    {{/each}}
+  </div>
+</section>

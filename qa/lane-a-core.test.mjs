@@ -15,6 +15,8 @@ const settings = new Map([
 ]);
 
 globalThis.Hooks = {
+  on(name, callback) { hooks.set(name, callback); return name; },
+  callAll(name, ...args) { hooks.get(name)?.(...args); },
   once(name, callback) {
     hooks.set(name, callback);
   },
@@ -89,6 +91,15 @@ assert.ok(template.includes('name="clearToken"'), "stored token must have an exp
 await import(pathToFileURL(resolve(moduleRoot, "scripts/main.js")).href);
 assert.equal(typeof hooks.get("init"), "function");
 hooks.get("init")();
+assert.equal(typeof hooks.get('updateUser'),'function');
+let imagePolicyChanges=0;
+hooks.set('simoneImageLibrariesChanged',()=>imagePolicyChanges++);
+game.user.id='qa-current-user';
+hooks.get('updateUser')({id:'another-user'},{permissions:{FILES_BROWSE:false}});
+assert.equal(imagePolicyChanges,0);
+hooks.get('updateUser')({id:game.user.id},{permissions:{FILES_BROWSE:false}});
+assert.equal(imagePolicyChanges,1,'own permission revocation must invalidate image projections');
+delete game.user.id;hooks.delete('simoneImageLibrariesChanged');
 assert.equal(moduleRecord.api?.id, "simone-homebrew");
 assert.equal(moduleRecord.api?.version, "1.0.0");
 assert.equal(moduleRecord.api?.apiVersion, 1);
@@ -104,11 +115,24 @@ for (const group of ["dom", "foundry", "hash", "pickers"]) {
 }
 assert.equal(globalThis.simoneHomebrew?.api, moduleRecord.api);
 assert.ok(Object.isFrozen(moduleRecord.api));
+assert.equal(moduleRecord.api.compatibility.version, 1);
+assert.ok(Object.isFrozen(moduleRecord.api.compatibility));
+// Exercise the actual ready lifecycle with unavailable optional APIs. No world
+// Documents exist in this fixture; an optional adapter cannot break shared Core.
+game.version='14.370';game.system={id:'dnd5e',version:'6.0.6'};
+hooks.get('ready')();
+const compatibility=moduleRecord.api.compatibility.diagnostics();
+assert.equal(compatibility.concentration.installed,false);
+assert.match(compatibility.concentration.reason,/midi-qol/);
+assert.equal(compatibility.combatRender.installed,false);
+assert.match(compatibility.combatRender.reason,/Fixed in Foundry/);
+assert.equal(typeof moduleRecord.api.Transaction,'function');
+assert.equal(globalThis.simoneHomebrew.api,moduleRecord.api);
 assert.equal(registeredSettings.get("simone-homebrew.connectorHostname")?.scope, "world");
 assert.equal(registeredSettings.get("simone-homebrew.connectorPort")?.scope, "world");
 assert.equal(registeredSettings.get("simone-homebrew.connectorToken")?.scope, "client");
 assert.equal(registeredSettings.get("simone-homebrew.connectorToken")?.config, false);
-for (const name of ["setupAudioPicker", "setupAnimationPicker", "setupIconPicker"]) {
+for (const name of ["setupAudioPicker", "setupAnimationPicker", "getAnimationCatalog", "invalidateAnimationCatalog", "setupIconPicker"]) {
   assert.equal(typeof moduleRecord.api.helpers.pickers[name], "function", `${name} API must be published during init`);
 }
 
@@ -210,4 +234,89 @@ await assert.rejects(
   (error) => error instanceof AggregateError && error.errors.length === 2
 );
 
-console.log("PASS simone-homebrew Core/API/connector/transaction");
+const previousSequencer = globalThis.Sequencer;
+const visualA = "modules/jb2a_patreon/Library/Generic/Marker/OnTokenMask01_01_Regular_Yellow02_Loop_300x300.webm";
+const visualB = "modules/eskie-effects/assets/spells/arcane_hand/human_01_idle_rainbow.webm";
+const visualC = "modules/future-fx/Library/Necromancy/Shadow_Burst_Blue_01.webm";
+const databaseEntries = new Map([
+  ["jb2a.markers.on_token_mask.loop.01.yellow02", { file: visualA }],
+  ["jb2a.markers.yellow_alias", [visualA]],
+  ["eskie.spells.arcane_hand.human.rainbow", visualB],
+  ["futurefx.necromancy.shadow_burst.blue", { file: visualC }],
+  ["psfx.sounds.boom", { file: "modules/psfx/audio/boom.ogg" }],
+]);
+globalThis.Sequencer = {
+  Database: {
+    publicFlattenedEntries: [...databaseEntries.keys()],
+    getEntry(path) { return databaseEntries.get(path); },
+  },
+};
+game.modules.set("jb2a_patreon", { id: "jb2a_patreon", title: "JB2A - Patreon" });
+game.modules.set("eskie-effects", { id: "eskie-effects", title: "Eskie Effects" });
+const collectorUrl = pathToFileURL(resolve(moduleRoot, "scripts/pickers/animation/animation-catalog-collectors.js")).href;
+const utilsUrl = pathToFileURL(resolve(moduleRoot, "scripts/pickers/animation/animation-catalog-utils.js")).href;
+const { collectSequencerVisualEffects } = await import(collectorUrl);
+const { matchesEffectSearch } = await import(utilsUrl);
+const visualEffects = collectSequencerVisualEffects(new Set());
+assert.equal(visualEffects.length, 3, "all visual roots must be indexed while audio-only roots stay excluded");
+const marker = visualEffects.find(effect => effect.filePath === visualA);
+assert.ok(marker, "JB2A marker must be present");
+assert.deepEqual(marker.databasePaths.sort(), ["jb2a.markers.on_token_mask.loop.01.yellow02", "jb2a.markers.yellow_alias"].sort(), "duplicate database aliases must collapse into one media card");
+assert.equal(matchesEffectSearch(marker, "on token mask yellow02"), true, "database path aliases must be searchable");
+assert.equal(matchesEffectSearch(marker, "marker regular yellow02 loop"), true, "human filename tokens must be searchable");
+assert.equal(matchesEffectSearch(visualEffects.find(effect => effect.filePath === visualB), "arcane hand human rainbow"), true, "Eskie filename/folder tokens must be searchable");
+assert.equal(matchesEffectSearch(visualEffects.find(effect => effect.filePath === visualC), "necromancy shadow burst blue"), true, "future visual roots must be indexed without a whitelist");
+const animationIntegration = await readFile(resolve(moduleRoot, "scripts/pickers/animation/animation-picker-integration.js"), "utf8");
+assert.doesNotMatch(animationIntegration, /filterTags|filter\s*:\s*\{\s*tags/, "shared AnimationPicker 'All' must not be restricted to ring/token/buff tags");
+assert.match(animationIntegration, /currentInput\?\.value[\s\S]*pickerEffect[\s\S]*filePath \|\| parsed\.jb2aPath/, "animation picker must reconcile live hidden state and structured persisted identity");
+const iconCatalogUrl = pathToFileURL(resolve(moduleRoot, "scripts/pickers/icon/icon-catalog.js")).href;
+const { buildUniqueIconIds, makeUserLocationId: makeIconLocationId, sameLocationPath: sameIconLocationPath } = await import(iconCatalogUrl);
+assert.deepEqual(buildUniqueIconIds([
+  "icons/commodities/materials/feather-red-.webp",
+  "icons/commodities/materials/feather-red.webp",
+], "default"), [
+  "default:icons-commodities-materials-feather-red-webp",
+  "default:icons-commodities-materials-feather-red-webp~2",
+], "only colliding icon IDs receive stable suffixes");
+assert.notEqual(makeIconLocationId("Data/ICONS/Fire+FX/"), makeIconLocationId("Data/icons/Fire FX/"), "custom icon folders with the same lossy slug need distinct IDs");
+assert.equal(sameIconLocationPath("Data/ICONS/Fire/", "data/icons/fire"), true, "re-adding the same legacy custom icon folder must reuse its existing ID");
+const iconIntegration = await readFile(resolve(moduleRoot, "scripts/pickers/icon/icon-picker-integration.js"), "utf8");
+assert.match(iconIntegration, /hiddenInput\?\.value \|\| textInput\?\.value \|\| btn\.dataset\.pickerValue/, "icon picker must read the live field before stale dataset state");
+globalThis.Sequencer = previousSequencer;
+
+const audioHelpersUrl = pathToFileURL(resolve(moduleRoot, "scripts/pickers/audio/audio-picker-helpers.js")).href;
+const { autoSelectCurrent, normalizeAudioPath, buildCurrentSelectionLocation } = await import(audioHelpersUrl);
+const hydratedSounds = Array.from({ length: 40 }, (_, index) => ({
+  id: `psfx-${index}`,
+  path: `modules/psfx/library/spells/track ${index}.ogg`,
+}));
+const hydratedCatalog = { locations: [
+  { id: "default", sounds: [{ id: "default-0", path: "sounds/dice.wav" }] },
+  { id: "psfx", sounds: hydratedSounds },
+] };
+assert.equal(normalizeAudioPath("https://localhost/modules/psfx/library/spells/track%2033.ogg?cache=1"), "modules/psfx/library/spells/track 33.ogg");
+const audioSelection = autoSelectCurrent(hydratedCatalog, "/modules\\psfx\\library\\spells\\track 33.ogg", null, 16);
+assert.deepEqual(audioSelection, { activeCategory: "psfx", page: 2, selectedId: "psfx-33", found: true }, "current Spell Forge sound must open its source tab/page and selected card");
+assert.equal(autoSelectCurrent({ locations: hydratedCatalog.locations.slice(0, 1) }, hydratedSounds[33].path, null, 16).found, false, "pre-hydration miss must remain retryable");
+const externalPath = "modules/future-sounds/assets/unknown-hit.mp3";
+const currentLocation = buildCurrentSelectionLocation(externalPath);
+assert.equal(currentLocation?.id, "current-selection");
+assert.equal(currentLocation?.sounds?.[0]?.path, externalPath, "an authored external path must stay selectable even if no provider catalog knows it yet");
+assert.deepEqual(autoSelectCurrent({ locations: [currentLocation] }, externalPath, null, 16), { activeCategory: "current-selection", page: 0, selectedId: `current-selection:${externalPath}`, found: true });
+const audioCatalogSource = await readFile(resolve(moduleRoot, "scripts/pickers/audio/audio-catalog.js"), "utf8");
+assert.match(audioCatalogSource, /modules\/dnd5e-animations\/assets\/sounds/, "D&D 5e Animations audio library must be hydrated into the shared picker");
+assert.match(audioCatalogSource, /const MODULE_ID = "simone-homebrew"/);
+assert.match(audioCatalogSource, /LEGACY_MODULE_ID = "simone-aura-forge"/);
+assert.match(audioCatalogSource, /game\.user\?\.flags\?\.\[LEGACY_MODULE_ID\]\?\.audioLocations/, "legacy custom audio folders must remain readable without an active Aura Forge scope");
+const audioUtilsUrl = pathToFileURL(resolve(moduleRoot, "scripts/pickers/audio/audio-catalog-utils.js")).href;
+const { buildLocation: buildAudioLocation, makeUserLocationId: makeAudioLocationId, sameLocationPath: sameAudioLocationPath } = await import(audioUtilsUrl);
+const collidingAudio = buildAudioLocation("default", "Core", "sounds", false, ["sounds/lock.wav", "sounds/doors/wood/lock.ogg"]);
+assert.deepEqual(collidingAudio.sounds.map(sound => sound.id), ["default:lock", "default:lock~2"], "audio IDs must disambiguate duplicate filenames without changing the first historical ID");
+assert.notEqual(makeAudioLocationId("Data/SOUNDS/Fire+FX/"), makeAudioLocationId("Data/sounds/Fire FX/"), "custom audio folders with the same lossy slug need distinct IDs");
+assert.equal(sameAudioLocationPath("Data/SOUNDS/Fire/", "data/sounds/fire"), true, "re-adding the same legacy custom audio folder must reuse its existing ID");
+const audioPickerSource = await readFile(resolve(moduleRoot, "scripts/pickers/audio/audio-picker.js"), "utf8");
+assert.match(audioPickerSource, /if \(selection\.found\)[\s\S]*#autoSelectDone = true[\s\S]*else if \(this\.#hydrationComplete\)/, "AudioPicker must not finish auto-selection before async hydration can find the current sound");
+const audioIntegration = await readFile(resolve(moduleRoot, "scripts/pickers/audio/audio-picker-integration.js"), "utf8");
+assert.match(audioIntegration, /hiddenInput\?\.value \|\| button\.dataset\.pickerValue/, "Spell Forge live hidden audio value must override stale button dataset state");
+
+console.log("PASS simone-homebrew Core/API/connector/transaction/picker catalog/audio current selection");

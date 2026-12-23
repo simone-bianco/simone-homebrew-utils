@@ -1,0 +1,82 @@
+/* Simone Image Library: scoped layout, no native FilePicker CSS overrides. */
+.sip-image-picker {min-width:620px;min-height:450px}
+.sip-image-picker .window-resize-handle {width:24px;height:24px;cursor:nwse-resize;z-index:2}
+.sip-image-picker .window-content.sip-image-content {display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;background:var(--color-cool-5-90,#111523);color:var(--color-text-primary,#ece8df)}
+.sip-image-picker .sip-image-content > * {min-width:0}
+.sip-image-picker .sip-image-header {padding:12px 16px 9px;display:flex;flex-direction:column;gap:9px;border-bottom:1px solid var(--color-border-dark,#4c4955);flex:0 0 auto}
+.sip-image-picker .sip-image-top-row,.sip-image-picker .sip-image-filter-row,.sip-image-picker .sip-image-relative-controls {display:flex;align-items:end;gap:8px;min-width:0}
+.sip-image-picker .sip-image-field {display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;position:relative}
+.sip-image-picker .sip-image-field > label {font-size:12px;color:var(--color-text-secondary,#b9b4c3);font-weight:600}
+.sip-image-picker input[type="text"],.sip-image-picker input[type="search"] {height:34px;min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--color-border-dark,#5d5b65);border-radius:6px;background:rgba(0,0,0,.26);padding:6px 10px;color:var(--color-text-primary,#f3f0ec);font:inherit}
+.sip-image-picker input:focus-visible,.sip-image-picker button:focus-visible,.sip-image-manager button:focus-visible {outline:2px solid var(--color-warm-1,#efaa47);outline-offset:2px}
+.sip-image-picker .sip-image-icon-button {height:34px;flex:0 0 36px}
+.sip-image-picker .sip-image-relative-controls input {flex:1}
+.sip-image-picker .sip-image-relative-controls button {flex:0 0 35px;height:34px}
+.sip-image-picker .sip-image-library-options,.sip-image-picker .sip-image-suggestions {position:absolute;top:100%;left:0;right:0;z-index:20;max-height:230px;overflow:auto;display:flex;flex-direction:column;padding:4px;background:var(--color-cool-4,#222534);border:1px solid var(--color-border-light,#6a6875);border-radius:7px;box-shadow:0 7px 26px rgba(0,0,0,.55)}
+.sip-image-picker .sip-image-library-options[hidden],.sip-image-picker .sip-image-suggestions[hidden],.sip-image-picker .sip-image-library-options button[hidden] {display:none}
+.sip-image-picker .sip-image-library-options button,.sip-image-picker .sip-image-suggestions button {border:0;text-align:left;justify-content:flex-start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px 8px;min-height:29px;background:transparent;color:inherit}
+.sip-image-picker .sip-image-library-options button:is(:hover,.active,.focused),.sip-image-picker .sip-image-suggestions button:hover {background:rgba(226,175,98,.14)}
+.sip-image-picker .sip-image-recent {display:flex;gap:5px;align-items:center;max-width:100%;overflow-x:auto;padding:1px}
+.sip-image-picker .sip-image-recent button {font-size:11px;border-radius:15px;white-space:nowrap;min-height:23px;padding:2px 8px;background:rgba(255,255,255,.065);flex-shrink:0}
+.sip-image-picker .sip-image-search {display:flex;align-items:center;gap:8px;flex:1;min-width:0;position:relative}
+.sip-image-picker .sip-image-search > i {position:absolute;left:10px;color:var(--color-text-secondary,#aaa);z-index:1}
+.sip-image-picker .sip-image-search input {padding-left:32px}
+.sip-image-picker .sip-image-view-switch {display:flex;gap:3px;flex:0 0 auto}
+.sip-image-picker .sip-image-upload-button {height:34px;flex:0 0 auto;white-space:nowrap;padding:0 9px}
+.sip-image-picker .sip-image-sort {width:112px;flex:0 0 112px;height:34px;font-size:12px}
+.sip-image-picker .sip-image-view-switch button {width:37px;height:34px;border-radius:5px}
+.sip-image-picker .sip-image-view-switch button.active {border-color:var(--color-warm-1,#daa447);color:var(--color-warm-1,#daa447);background:rgba(218,164,71,.16)}
+.sip-image-picker .sip-image-gallery-container {min-height:0;flex:1;overflow:auto;padding:14px 16px}
+.sip-image-picker .sip-image-gallery {display:grid;align-content:start;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px}
+.sip-image-picker .sip-image-gallery--huge {grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+.sip-image-picker .sip-image-card {display:flex;flex-direction:column;min-width:0;overflow:hidden;text-align:left;height:auto;align-self:stretch;border:1px solid var(--color-border-dark,#4b4c5a);border-radius:9px;padding:6px;background:rgba(255,255,255,.045);color:inherit;transition:border-color .13s ease,background .13s ease;cursor:pointer}
+.sip-image-picker .sip-image-card:hover {border-color:var(--color-warm-1,#cf9546);background:rgba(229,174,89,.09)}
+.sip-image-picker .sip-image-card.selected {border-color:var(--color-warm-1,#f1b260);box-shadow:inset 0 0 0 1px var(--color-warm-1,#f1b260);background:rgba(241,178,96,.12)}
+.sip-image-picker .sip-image-card-preview {display:flex;position:relative;width:100%;flex-shrink:0;align-items:center;justify-content:center;min-height:0;aspect-ratio:1/1;background:repeating-conic-gradient(rgba(255,255,255,.045) 0% 25%,rgba(0,0,0,.12) 0% 50%) 50%/22px 22px;border-radius:5px;overflow:hidden}
+.sip-image-picker .sip-image-card-preview img {width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.sip-image-picker .sip-image-card-preview > i {font-size:27px;color:rgba(255,255,255,.22)}
+.sip-image-picker .sip-image-card-preview.ready > i {display:none}
+.sip-image-picker .sip-image-card-info {display:flex;flex-direction:column;width:100%;min-width:0;padding:4px 1px 1px;gap:1px}
+.sip-image-picker .sip-image-card-info strong {font-weight:600;font-size:11px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;display:block}
+.sip-image-picker .sip-image-card-info small {font-size:10px;color:var(--color-text-secondary,#bbb);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.sip-image-picker .sip-image-gallery--list {display:flex;flex-direction:column;gap:6px}
+.sip-image-picker .sip-image-gallery--list .sip-image-card {display:flex;align-items:center;flex-direction:row;min-height:42px;padding:4px 8px;gap:9px}
+.sip-image-picker .sip-image-gallery--list .sip-image-card-preview {width:32px;height:32px;min-width:32px;aspect-ratio:1/1}
+.sip-image-picker .sip-image-gallery--list .sip-image-card-info {flex:1;padding:0;min-width:0}
+.sip-image-picker .sip-image-gallery--list .sip-image-card-info strong {font-size:13px}
+.sip-image-picker .sip-image-gallery--list .sip-image-card-info small {font-size:11px}
+.sip-image-picker .sip-image-empty {display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;min-height:180px;color:var(--color-text-secondary,#bbb);text-align:center}
+.sip-image-picker .sip-image-empty i {font-size:32px;opacity:.45}
+.sip-image-picker .sip-image-footer {flex:0 0 auto;padding:5px 25px 7px 12px;display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--color-border-dark,#4b4b58);background:rgba(0,0,0,.16)}
+.sip-image-picker .sip-image-result-bar {display:flex;gap:8px;align-items:center;min-height:20px;font-size:11px;color:var(--color-text-secondary,#aaa)}
+.sip-image-picker .sip-image-state {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sip-image-picker .sip-image-count {white-space:nowrap}
+.sip-image-picker .sip-image-result-bar button {width:28px;height:26px;min-width:28px;padding:0}
+.sip-image-picker .sip-image-gallery-container.is-file-drop {box-shadow:inset 0 0 0 2px var(--color-warm-1,#eeaa4e);background:rgba(229,174,89,.08)}
+.sip-image-picker .sip-image-upload-message {font-size:11px;margin:0;color:var(--color-warm-1,#edae61)}
+.sip-image-picker .sip-image-selection-footer {display:flex;align-items:center;gap:7px}
+.sip-image-picker .sip-image-pages {display:flex;align-items:center;justify-content:center;gap:3px;flex:1;min-width:0}
+.sip-image-picker .sip-image-pages button {width:auto;min-width:26px;height:28px;padding:0 5px;font-size:11px}
+.sip-image-picker .sip-image-pages button.active {background:rgba(218,164,71,.2);border-color:var(--color-warm-1,#daa447);color:var(--color-warm-1,#daa447)}
+.sip-image-picker .sip-image-selection-footer > button {flex:0 0 auto;height:28px;padding:0 7px}
+.sip-image-picker .sip-image-state {font-size:11px}
+.sip-image-picker .sip-image-current-path {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;opacity:.85}
+.sip-image-picker .sip-image-confirm {background:rgba(205,159,84,.32);border-color:var(--color-warm-1,#e8aa56)}
+.sip-image-manager .window-content {padding:15px 18px;overflow:auto}
+.sip-image-manager .sip-image-library-manager {display:flex;flex-direction:column;gap:10px}
+.sip-image-manager .sip-image-library-manager p {margin:2px 0}
+.sip-image-manager .sip-image-library-manager .hint {font-size:12px;color:var(--color-text-secondary,#b1b1ba)}
+.sip-image-manager .sip-image-settings-toolbar {display:flex;justify-content:flex-end}
+.sip-image-manager .sip-image-root-list {display:flex;flex-direction:column;gap:8px}
+.sip-image-manager .sip-image-root-row {display:flex;align-items:center;gap:10px;border:1px solid var(--color-border-dark,#555);border-radius:7px;padding:8px 10px;background:rgba(255,255,255,.03)}
+.sip-image-manager .sip-image-root-info {display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.sip-image-manager .sip-image-root-info code {font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.sip-image-manager .sip-image-root-info small {font-size:11px;color:var(--color-text-secondary,#aaa)}
+.sip-image-manager .sip-image-root-buttons {display:flex;gap:3px;align-items:center;flex:0 0 auto}
+.sip-image-manager .sip-image-root-buttons button {min-width:32px}
+.sip-image-manager .sip-image-root-buttons button.active {color:var(--color-warm-1,#e8ae5f)}
+.sip-image-form {display:flex;flex-direction:column;gap:13px;padding:8px}
+.sip-image-form label {display:flex;flex-direction:column;gap:5px}
+.sip-image-form label:has(input[type="checkbox"]) {flex-direction:row;align-items:center}
+.sip-image-form input[type="text"],.sip-image-form select {width:100%}
+.sip-image-form .hint {font-size:12px;color:var(--color-text-secondary,#bdb8c1)}

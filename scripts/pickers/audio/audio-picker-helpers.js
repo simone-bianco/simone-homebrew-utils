@@ -98,21 +98,61 @@ export function annotateSounds(sounds, selectedId, favoriteSet, previewPath) {
   }
 }
 
+/** Normalize authored/catalog audio paths for stable selection matching. */
+export function normalizeAudioPath(value) {
+  let path = String(value ?? "").trim();
+  if (!path) return "";
+  try {
+    if (/^https?:\/\//i.test(path)) path = new URL(path).pathname;
+    path = decodeURI(path);
+  } catch { /* keep the authored value if URL decoding is not applicable */ }
+  return path.replace(/\\/g, "/").replace(/[?#].*$/, "").replace(/^\/+/, "").replace(/\/{2,}/g, "/");
+}
+
 /**
  * Auto-select the current sound and compute active category/page.
+ * `found` deliberately stays false when the async catalog has not hydrated the current source yet.
  */
+export function buildCurrentSelectionLocation(currentPath) {
+  const path = normalizeAudioPath(currentPath);
+  if (!path || path === "none") return null;
+  const filename = path.split("/").pop() ?? path;
+  const label = filename.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+  return {
+    id: "current-selection",
+    label: "Current Selection",
+    path: "",
+    removable: false,
+    sounds: [{
+      id: `current-selection:${path}`,
+      path,
+      label,
+      category: "Current Selection",
+      locationId: "current-selection",
+      source: "current-selection",
+      sourceLabel: "Current Selection",
+      tags: ["current"],
+      auraUse: [],
+      visibleTags: ["current"],
+    }],
+  };
+}
+
 export function autoSelectCurrent(catalog, currentPath, selectedId, PAGE_SIZE) {
-  let activeCategory = "default";
-  let page = 0;
-  if (!currentPath || currentPath === "none" || !catalog) return { activeCategory, page };
+  const fallback = { activeCategory: "default", page: 0, selectedId: selectedId ?? null, found: false };
+  const current = normalizeAudioPath(currentPath);
+  if (!current || current === "none" || !catalog) return fallback;
   for (const loc of (catalog.locations ?? [])) {
-    let allSounds = [...(loc.sounds ?? [])];
-    const idx = allSounds.findIndex(s => s.path === currentPath || s.id === selectedId);
+    const allSounds = [...(loc.sounds ?? [])];
+    const idx = allSounds.findIndex(s => normalizeAudioPath(s.path) === current || (selectedId && s.id === selectedId));
     if (idx >= 0) {
-      activeCategory = loc.id;
-      page = Math.floor(idx / PAGE_SIZE);
-      break;
+      return {
+        activeCategory: loc.id,
+        page: Math.floor(idx / PAGE_SIZE),
+        selectedId: allSounds[idx].id,
+        found: true,
+      };
     }
   }
-  return { activeCategory, page };
+  return fallback;
 }

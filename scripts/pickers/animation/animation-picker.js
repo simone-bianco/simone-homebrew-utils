@@ -1,8 +1,17 @@
 const DEFAULT_MODULE_ID = "simone-homebrew";
 
-import { getAnimationCatalog } from "./animation-catalog.js";
+import { getAnimationCatalog, invalidateAnimationCatalog } from "./animation-catalog.js";
+import { matchesEffectSearch, catalogViewEntry } from "./animation-catalog-utils.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+
+function matchesCurrentEffect(effect, current) {
+  if (!effect || !current) return false;
+  return [effect.id, effect.label, effect.jb2aPath, effect.databasePath, effect.filePath, effect.previewUrl,
+    ...(effect.aliases ?? []), ...(effect.databasePaths ?? [])]
+    .filter(Boolean)
+    .some(value => value === current);
+}
 
 export class AnimationPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
@@ -38,6 +47,8 @@ export class AnimationPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   #favoriteSet = new Set();       // Feature 2: favorite effect IDs
   #autoSelectDone = false;        // Feature 3: only auto-select on first render
   #callerModuleId = DEFAULT_MODULE_ID;
+  #databaseHook = null;
+  #databaseTimer = null;
 
   constructor(options = {}) {
     super(options);
@@ -51,24 +62,24 @@ export class AnimationPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /* ---- context ---- */
   async _prepareContext(_options) {
-    if (!this.#catalog) {
-      try { this.#catalog = getAnimationCatalog(); }
-      catch (err) { console.warn("[SAF:Picker] catalog error:", err); this.#catalog = { categories: [] }; }
-    }
+    try { this.#catalog = getAnimationCatalog(); }
+    catch (err) { console.warn("[SAF:Picker] catalog error:", err); this.#catalog = { categories: [] }; }
 
     // Feature 3: Auto-select — detect category + page for current animation
     if (!this.#autoSelectDone && this.#current && this.#current !== "none" && this.#catalog) {
       this.#autoSelectDone = true;
       for (const c of (this.#catalog.categories ?? [])) {
         for (const e of (c.effects ?? [])) {
-          if (e.id === this.#current || e.label === this.#current) {
+          if (matchesCurrentEffect(e, this.#current)) {
+            this.#selectedId = e.id;
             this.#activeCategory = c.id;
-            // Compute which page the current effect falls on
-            // Recompute all effects for this category + tags
+            // Compute which page the current effect falls on using every stable
+            // picker identity. Consumers commonly persist a Sequencer/JB2A path
+            // rather than the display label or transient card id.
             let catEffects = [...(c.effects ?? [])];
             const ft = this.#filter.tags;
-            if (Array.isArray(ft) && ft.length) catEffects = catEffects.filter(e => (e.tags ?? []).some(t => ft.includes(t)));
-            const idx = catEffects.findIndex(e => e.id === this.#current || e.label === this.#current);
+            if (Array.isArray(ft) && ft.length) catEffects = catEffects.filter(effect => (effect.tags ?? []).some(t => ft.includes(t)));
+            const idx = catEffects.findIndex(effect => matchesCurrentEffect(effect, this.#current));
             if (idx >= 0) this.#page = Math.floor(idx / AnimationPicker.PAGE_SIZE);
             break;
           }
@@ -82,14 +93,14 @@ export class AnimationPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.#favoriteSet.size > 0 && this.#catalog) {
       for (const c of (this.#catalog.categories ?? [])) {
         for (const e of (c.effects ?? [])) {
-          if (this.#favoriteSet.has(e.id)) favoriteEffects.push({ ...e, _catId: "favorites" });
+          if (this.#favoriteSet.has(e.id)) favoriteEffects.push(catalogViewEntry(e, { _catId: "favorites" }));
         }
       }
     }
 
     const cats = this.#catalog.categories ?? [];
     let all = [];
-    for (const c of cats) for (const e of (c.effects ?? [])) all.push({ ...e, _catId: c.id });
+    for (const c of cats) for (const e of (c.effects ?? [])) all.push(catalogViewEntry(e, { _catId: c.id }));
 
     // Apply category filter (including favorites)
     if (this.#activeCategory === "favorites") {
@@ -101,7 +112,7 @@ export class AnimationPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     const ft = this.#filter.tags;
     if (Array.isArray(ft) && ft.length) all = all.filter(e => (e.tags ?? []).some(t => ft.includes(t)));
     const q = (this.#searchQuery ?? "").trim().toLowerCase();
-    if (q) all = all.filter(e => (e.label ?? "").toLowerCase().includes(q) || (e.tags ?? []).join(" ").toLowerCase().includes(q));
+    if (q) all = all.filter(e => matchesEffectSearch(e, q));
 
     this.#totalFiltered = all.length;
 
@@ -130,14 +141,14 @@ export class AnimationPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     const catList = cats.map(c => {
       let ce = c.effects ?? [];
       if (Array.isArray(ft) && ft.length) ce = ce.filter(e => (e.tags ?? []).some(t => ft.includes(t)));
-      if (q) ce = ce.filter(e => (e.label ?? "").toLowerCase().includes(q) || (e.tags ?? []).join(" ").toLowerCase().includes(q));
+      if (q) ce = ce.filter(e => matchesEffectSearch(e, q));
       return { id: c.id, label: c.label, effects: ce };
     });
     // Prepend Favorites tab if any favorites exist
     const allCats = [];
     if (favoriteEffects.length > 0) {
       let favFiltered = favoriteEffects;
-      if (q) favFiltered = favFiltered.filter(e => (e.label ?? "").toLowerCase().includes(q) || (e.tags ?? []).join(" ").toLowerCase().includes(q));
+      if (q) favFiltered = favFiltered.filter(e => matchesEffectSearch(e, q));
       allCats.push({ id: "favorites", label: "Favorites", effects: favFiltered });
     }
     allCats.push(...catList);
@@ -174,13 +185,24 @@ export class AnimationPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#listenersBound = true;
     const el = this.element;
     if (!el) return;
+    if (!this.#databaseHook && globalThis.Hooks?.on) {
+      this.#databaseHook = Hooks.on("registerSequencerDatabaseEntries", () => {
+        invalidateAnimationCatalog();
+        if (this.#databaseTimer) clearTimeout(this.#databaseTimer);
+        this.#databaseTimer = setTimeout(() => {
+          this.#databaseTimer = null;
+          this.#autoSelectDone = false;
+          this.render();
+        }, 75);
+      });
+    }
 
     // Search (debounced)
     el.addEventListener("input", ev => {
       if (!ev.target.classList.contains("saf-picker-search-input")) return;
+      this.#searchQuery = ev.target.value ?? "";
       if (this.#searchTimer) clearTimeout(this.#searchTimer);
       this.#searchTimer = setTimeout(() => {
-        this.#searchQuery = ev.target.value ?? "";
         this.#page = 0;
         this.render({ parts: ["grid", "footer"] });
       }, 250);
@@ -364,6 +386,8 @@ export class AnimationPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /* ---- close ---- */
   async close(options = {}) {
+    if (this.#databaseTimer) { clearTimeout(this.#databaseTimer); this.#databaseTimer = null; }
+    if (this.#databaseHook) { Hooks.off("registerSequencerDatabaseEntries", this.#databaseHook); this.#databaseHook = null; }
     if (!this.#confirmed) { this.#confirmed = true; try { this.#callback(null); } catch {} }
     await super.close(options);
   }
@@ -372,7 +396,7 @@ export class AnimationPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   #findEffectById(idOrLabel) {
     for (const c of (this.#catalog?.categories ?? []))
       for (const e of (c.effects ?? []))
-        if (e.id === idOrLabel || e.label === idOrLabel) return e;
+        if (matchesCurrentEffect(e, idOrLabel)) return e;
     return null;
   }
 

@@ -52,7 +52,7 @@ export const DEFAULT_SOUNDS = [
 ];
 
 export const IGNORED_PATH_SEGMENTS = new Set([
-  "modules", "psfx", "soundfxlibrary", "library", "sounds",
+  "modules", "psfx", "soundfxlibrary", "dnd5e-animations", "assets", "library", "sounds",
   "v1", "v2", "v3", "v4", "v5",
 ]);
 

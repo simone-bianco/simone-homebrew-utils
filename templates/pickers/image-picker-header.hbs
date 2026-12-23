@@ -1,0 +1,41 @@
+<section class="sip-image-header">
+  <div class="sip-image-top-row">
+    <div class="sip-image-field sip-image-library-combo">
+      <label for="{{appId}}-library">Libreria</label>
+      <input id="{{appId}}-library" name="imageLibrarySearch" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{appId}}-library-options" autocomplete="off" value="{{activeLibraryLabel}}" placeholder="Seleziona o cerca libreria...">
+      <div class="sip-image-library-options" id="{{appId}}-library-options" role="listbox" hidden>
+        {{#each libraries}}
+          <button type="button" role="option" data-sip-root="{{id}}" aria-selected="{{selected}}" class="{{#if selected}}active{{/if}}">{{label}}</button>
+        {{/each}}
+      </div>
+    </div>
+    {{#if isGM}}<button type="button" data-sip-action="manage" class="sip-image-icon-button" title="Gestisci le librerie e i percorsi"><i class="fa-solid fa-gear"></i></button>{{/if}}
+  </div>
+  {{#if isGM}}
+    <div class="sip-image-field sip-image-relative-row">
+      <label for="{{appId}}-relative">Percorso relativo alla libreria</label>
+      <div class="sip-image-relative-controls">
+        <input id="{{appId}}-relative" type="text" name="imageRelative" value="{{relative}}" placeholder="/" {{#if isAll}}disabled{{/if}} autocomplete="off" aria-autocomplete="list" aria-controls="{{appId}}-suggestions" aria-expanded="false">
+        <button type="button" data-sip-action="create-directory" title="Crea questa sottocartella, se non esiste" {{#unless canCreateDirectory}}disabled{{/unless}}><i class="fa-solid fa-folder-plus"></i></button>
+        <button type="button" data-sip-action="pin" title="Fissa questo percorso" {{#if isAll}}disabled{{/if}}><i class="fa-regular fa-star"></i></button>
+      </div>
+      <div class="sip-image-suggestions" id="{{appId}}-suggestions" data-sip-suggestions hidden></div>
+    </div>
+  {{/if}}
+  <nav class="sip-image-recent" aria-label="Percorsi visitati">
+    {{#each recentChips}}
+      <button type="button" data-sip-recent="{{index}}" title="{{fullLabel}}"><i class="fa-solid fa-folder"></i> {{label}}</button>
+    {{/each}}
+  </nav>
+  <div class="sip-image-filter-row">
+    <label class="sip-image-search"><i class="fa-solid fa-magnifying-glass"></i><input name="imageSearch" type="search" value="{{query}}" placeholder="Cerca... es. campa ram" aria-label="Cerca immagini con parole parziali"></label>
+    <select name="imageSort" class="sip-image-sort" aria-label="Ordina immagini" title="Data di creazione, dalla più recente. Senza data: ordine per nome."><option value="created-desc" {{#if sortCreated}}selected{{/if}}>Più recenti</option><option value="name" {{#if sortName}}selected{{/if}}>Nome</option></select>
+    <div class="sip-image-view-switch" role="group" aria-label="Modalità visualizzazione">
+      <button type="button" data-sip-view="large" aria-pressed="{{large}}" class="{{#if large}}active{{/if}}" title="Griglia grande"><i class="fa-solid fa-table-cells"></i></button>
+      <button type="button" data-sip-view="huge" aria-pressed="{{huge}}" class="{{#if huge}}active{{/if}}" title="Griglia molto grande"><i class="fa-solid fa-table-cells-large"></i></button>
+      <button type="button" data-sip-view="list" aria-pressed="{{list}}" class="{{#if list}}active{{/if}}" title="Elenco con miniature"><i class="fa-solid fa-list"></i></button>
+    </div>
+    <button type="button" class="sip-image-upload-button" data-sip-action="pick-upload" title="{{uploadDestinationLabel}}" {{#unless canUpload}}disabled{{/unless}}><i class="fa-solid fa-upload"></i> Carica</button>
+    <input type="file" accept=".png,.jpg,.jpeg,.webp,.gif" multiple data-sip-files hidden>
+  </div>
+</section>

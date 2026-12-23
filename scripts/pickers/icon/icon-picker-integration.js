@@ -36,21 +36,20 @@ export function setupIconPicker(container) {
 
       try {
         const { IconPicker } = await import("./icon-picker.js");
-        const current = btn.dataset.pickerValue || "icons/svg/aura.svg";
+        const targetInputName = btn.dataset.targetInput || "icon";
+        const hiddenInput =
+          btn.parentElement?.querySelector(`input[type="hidden"][name="${targetInputName}"]`) ??
+          btn.closest(".form-fields")?.querySelector(`input[type="hidden"][name="${targetInputName}"]`) ??
+          container.querySelector(`input[type="hidden"][name="${targetInputName}"]`);
+        const textInput = container.querySelector(`input:not([type="hidden"])[name="${targetInputName}"]`);
+        const current = hiddenInput?.value || textInput?.value || btn.dataset.pickerValue || "icons/svg/aura.svg";
+        btn.dataset.pickerValue = current;
 
         const picker = new IconPicker({
           current,
           callback: (icon) => {
             if (!icon) return; // cancelled
 
-            const targetInputName = btn.dataset.targetInput || "icon";
-            let hiddenInput =
-              btn.parentElement?.querySelector(`input[type="hidden"][name="${targetInputName}"]`) ??
-              btn.closest(".form-fields")?.querySelector(`input[type="hidden"][name="${targetInputName}"]`) ??
-              container.querySelector(`input[type="hidden"][name="${targetInputName}"]`);
-
-            // Fallback: also check the visible text input
-            const textInput = container.querySelector(`input[name="${targetInputName}"]`);
             if (textInput) {
               textInput.value = icon.path;
               textInput.dispatchEvent(new Event("change", { bubbles: true }));

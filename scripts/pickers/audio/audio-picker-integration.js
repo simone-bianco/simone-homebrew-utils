@@ -48,13 +48,20 @@ export function setupAudioPicker(container, options = {}) {
   root.querySelectorAll('[data-picker-action="open"][data-picker-type="audio"]').forEach(button => {
     if (button.dataset._safAudioPickerWired) return;
     button.dataset._safAudioPickerWired = "1";
+    const initialTargetName = button.dataset.targetInput;
+    const initialInput = initialTargetName ? root.querySelector(`input[type="hidden"][name="${initialTargetName}"]`) : null;
+    const initialValue = initialInput?.value || button.dataset.pickerValue || "";
+    button.dataset.pickerValue = initialValue;
+    updateTriggerButton(button, initialValue);
 
     button.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopImmediatePropagation();
       const targetInputName = button.dataset.targetInput;
-      const currentValue = button.dataset.pickerValue;
       const hiddenInput = root.querySelector(`input[type="hidden"][name="${targetInputName}"]`);
+      // Spell Forge can update the authored field without replacing this already-bound button node.
+      // The live hidden input is authoritative; dataset is only a rendering-time fallback.
+      const currentValue = hiddenInput?.value || button.dataset.pickerValue || "";
 
       if (game.audio?.locked && typeof game.audio.awaitFirstGesture === "function") {
         game.audio.awaitFirstGesture().catch(() => {});

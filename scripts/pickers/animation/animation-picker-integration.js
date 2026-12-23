@@ -1,5 +1,7 @@
 const DEFAULT_MODULE_ID = "simone-homebrew";
 
+export { getAnimationCatalog, invalidateAnimationCatalog } from "./animation-catalog.js";
+
 /**
  * Bind animation picker triggers inside a container (e.g. an aura editor dialog).
  * Replaces <select> elements with a rich ApplicationV2 picker.
@@ -17,13 +19,15 @@ const DEFAULT_MODULE_ID = "simone-homebrew";
  *   <input type="hidden" name="animationLabel" value="none">
  *
  * @param {HTMLElement} container
+ * @param {{callerModuleId?: string}} [options]
  */
-export function setupAnimationPicker(container) {
+export function setupAnimationPicker(container, options = {}) {
   if (!container) {
     console.warn(`[${DEFAULT_MODULE_ID}] setupAnimationPicker: container is null/undefined`);
     return;
   }
 
+  const callerModuleId = options.callerModuleId ?? DEFAULT_MODULE_ID;
   const buttons = container.querySelectorAll('button[data-picker-action="open"][data-picker-type="area"], button[data-picker-action="open"][data-picker-type="token"], button[data-picker-action="open"][data-picker-type="grantTrigger"]');
   console.log(`[${DEFAULT_MODULE_ID}] setupAnimationPicker: found ${buttons.length} buttons in container`, container.tagName);
   for (const btn of buttons) {
@@ -45,17 +49,32 @@ export function setupAnimationPicker(container) {
         const { AnimationPicker } = await import("./animation-picker.js");
         console.log(`[${DEFAULT_MODULE_ID}] AnimationPicker imported successfully`);
 
-        const current = btn.dataset.pickerValue || "none";
-        const pickerType = btn.dataset.pickerType || "area";
-        const filterTags = ["ring", "token", "buff"];
+        const targetInputName = btn.dataset.targetInput;
+        let currentInput = null;
+        if (targetInputName) {
+          currentInput =
+            btn.parentElement?.querySelector(`input[type="hidden"][name="${targetInputName}"]`) ??
+            btn.closest(".form-fields")?.querySelector(`input[type="hidden"][name="${targetInputName}"]`) ??
+            container.querySelector(`input[type="hidden"][name="${targetInputName}"]`);
+        }
+        const liveValue = currentInput?.value;
+        let structuredCurrent = null;
+        try {
+          const parsed = JSON.parse(btn.dataset.pickerEffect || "null");
+          const labelMatches = !liveValue || parsed?.label === liveValue;
+          if (parsed?.mode !== "none" && labelMatches) {
+            structuredCurrent = parsed.filePath || parsed.jb2aPath || parsed.databasePath || parsed.id || null;
+          }
+        } catch { /* legacy/invalid dataset falls back to the live label */ }
+        const current = structuredCurrent ?? (liveValue !== undefined && liveValue !== "" ? liveValue : (btn.dataset.pickerValue || "none"));
+        btn.dataset.pickerValue = liveValue !== undefined && liveValue !== "" ? liveValue : (btn.dataset.pickerValue || "none");
 
         const picker = new AnimationPicker({
+          callerModuleId,
           current,
-          filter: { tags: filterTags },
           callback: (effect) => {
             if (!effect) return; // cancelled
 
-            const targetInputName = btn.dataset.targetInput;
             let hiddenInput = null;
 
             if (targetInputName) {

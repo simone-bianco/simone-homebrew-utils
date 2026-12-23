@@ -6,8 +6,9 @@ import {
 } from "./audio-catalog.js";
 import {
   matchesSearch, buildPageNumbers, buildLocationTabs, findSoundById,
-  flattenSounds, collectFavorites, annotateSounds, autoSelectCurrent,
+  flattenSounds, collectFavorites, annotateSounds, autoSelectCurrent, buildCurrentSelectionLocation,
 } from "./audio-picker-helpers.js";
+import { makeUserLocationId, sameLocationPath } from "./audio-catalog-utils.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -33,7 +34,7 @@ export class AudioPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   #selectedPath = null; #activeCategory = "default"; #page = 0; #searchTimer = null;
   #confirmed = false; #listenersBound = false; #totalFiltered = 0;
   #favoriteSet = new Set(); #autoSelectDone = false; #previewSound = null;
-  #previewPath = null; #hydrationStarted = false; #callerModuleId = DEFAULT_MODULE_ID;
+  #previewPath = null; #previewGeneration = 0; #hydrationStarted = false; #hydrationComplete = false; #callerModuleId = DEFAULT_MODULE_ID;
 
   constructor(options = {}) {
     super(options);
@@ -41,10 +42,12 @@ export class AudioPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#current = options.current ?? null;
     this.#callback = typeof options.callback === "function" ? options.callback : () => {};
     this.#selectedPath = this.#current;
-    for (const loc of (getAudioCatalog()?.locations ?? [])) {
-      for (const s of (loc.sounds ?? [])) {
-        if (s.path === this.#current) { this.#selectedId = s.id; break; }
-      }
+    const initial = autoSelectCurrent(getAudioCatalog(), this.#current, null, AudioPicker.PAGE_SIZE);
+    if (initial.found) {
+      this.#selectedId = initial.selectedId;
+      this.#activeCategory = initial.activeCategory;
+      this.#page = initial.page;
+      this.#autoSelectDone = true;
     }
     this.#loadFavorites();
   }
@@ -58,15 +61,35 @@ export class AudioPicker extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!this.#hydrationStarted) {
       this.#hydrationStarted = true;
       hydrateAudioCatalog().then(() => {
+        this.#hydrationComplete = true;
         this.#catalog = getAudioCatalog();
         this.render({ parts: ["header", "grid", "footer"] });
-      }).catch((err) => { console.warn("[SAF:AudioPicker] hydrateAudioCatalog failed:", err); });
+      }).catch((err) => {
+        this.#hydrationComplete = true;
+        console.warn("[SAF:AudioPicker] hydrateAudioCatalog failed:", err);
+      });
     }
     if (!this.#autoSelectDone && this.#current && this.#current !== "none" && this.#catalog) {
-      this.#autoSelectDone = true;
-      const { activeCategory, page } = autoSelectCurrent(this.#catalog, this.#current, this.#selectedId, AudioPicker.PAGE_SIZE);
-      this.#activeCategory = activeCategory;
-      this.#page = page;
+      const selection = autoSelectCurrent(this.#catalog, this.#current, this.#selectedId, AudioPicker.PAGE_SIZE);
+      if (selection.found) {
+        this.#selectedId = selection.selectedId;
+        this.#activeCategory = selection.activeCategory;
+        this.#page = selection.page;
+        this.#autoSelectDone = true;
+      } else if (this.#hydrationComplete) {
+        // Keep any valid authored path visible/selectable even when it belongs to an unindexed source.
+        const currentLocation = buildCurrentSelectionLocation(this.#current);
+        if (currentLocation) {
+          this.#catalog = { locations: [...(this.#catalog.locations ?? []), currentLocation] };
+          const fallback = autoSelectCurrent(this.#catalog, this.#current, null, AudioPicker.PAGE_SIZE);
+          if (fallback.found) {
+            this.#selectedId = fallback.selectedId;
+            this.#activeCategory = fallback.activeCategory;
+            this.#page = fallback.page;
+          }
+        }
+        this.#autoSelectDone = true;
+      }
     }
 
     const favoriteSounds = collectFavorites(this.#catalog, this.#favoriteSet);
@@ -86,7 +109,7 @@ export class AudioPicker extends HandlebarsApplicationMixin(ApplicationV2) {
 
     const { pageNumbers, wStart, wEnd } = buildPageNumbers(totalPages, this.#page, AudioPicker.PAGE_WINDOW);
     const locs = buildLocationTabs(this.#catalog, favoriteSounds, this.#searchQuery, matchesSearch);
-    locs[1].soundCount = this.#totalFiltered; // "All Sounds" count
+    locs.find(loc => loc.id === "all").soundCount = flattenSounds(this.#catalog).filter(s => !q || matchesSearch(s, q)).length;
 
     return {
       searchQuery: this.#searchQuery, locations: locs, activeCategory: this.#activeCategory,
@@ -167,21 +190,29 @@ export class AudioPicker extends HandlebarsApplicationMixin(ApplicationV2) {
   /* ---- Preview ---- */
   async #togglePreview({ audioId, audioPath } = {}) {
     if (!audioPath) return;
-    if (this.#previewPath === audioPath && this.#previewSound?.playing) { this.#stopPreview(); return; }
+    if (this.#previewPath === audioPath) { this.#stopPreview(); this.render({ parts: ["grid"] }); return; }
     this.#stopPreview();
     this.#previewPath = audioPath;
+    const generation = this.#previewGeneration;
     try {
       if (game.audio?.locked) await game.audio.unlock;
-      this.#previewSound = game.audio.play(audioPath, { volume: 0.5, loop: false, context: game.audio?.interface });
-    } catch (e) { console.warn("[SAF:AudioPicker] Preview failed:", e); this.#previewPath = null; }
+      if (generation !== this.#previewGeneration) return;
+      const sound = await game.audio.play(audioPath, { volume: 0.5, loop: false, context: game.audio?.interface });
+      if (generation !== this.#previewGeneration) { sound?.stop(); return; }
+      this.#previewSound = sound;
+    } catch (e) {
+      if (generation !== this.#previewGeneration) return;
+      console.warn("[SAF:AudioPicker] Preview failed:", e); this.#previewPath = null;
+    }
     this.element.querySelectorAll("[data-audio-id]").forEach(c => {
-      c.classList.toggle("previewing", c.dataset.audioPath === audioPath);
+      c.classList.toggle("previewing", c.dataset.audioPath === this.#previewPath);
       const btn = c.querySelector("[data-preview-audio] i");
       if (btn) btn.className = (c.dataset.audioPath === audioPath && this.#previewSound) ? "fas fa-stop" : "fas fa-play";
     });
   }
 
   #stopPreview() {
+    this.#previewGeneration++;
     if (this.#previewSound) { try { this.#previewSound.stop(); } catch {} this.#previewSound = null; }
     this.#previewPath = null;
   }
@@ -257,7 +288,8 @@ export class AudioPicker extends HandlebarsApplicationMixin(ApplicationV2) {
         if (!filePath) return;
         const dirPath = filePath.substring(0, filePath.lastIndexOf("/") + 1);
         const label = dirPath.replace(/\/$/, "").split("/").pop() || "Custom Sounds";
-        const id = `user:${dirPath.replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "")}`;
+        const existing = (this.#catalog?.locations ?? []).find(loc => loc.removable && sameLocationPath(loc.path, dirPath));
+        const id = existing?.id ?? makeUserLocationId(dirPath);
         const files = await scanAudioDirectory(dirPath);
         if (files.length === 0) { ui.notifications?.warn?.(`No audio files found in ${dirPath}`); return; }
         await addAudioLocation({ id, label: label.charAt(0).toUpperCase() + label.slice(1), path: dirPath, sounds: files.map(f => ({ path: f })) });

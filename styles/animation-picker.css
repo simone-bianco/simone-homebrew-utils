@@ -177,12 +177,24 @@
 
 .saf-picker-card-label {
   padding: 5px 8px 2px;
+  min-height: 34px;
   font-size: 12px;
+  line-height: 1.2;
   font-weight: 600;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--color-text-primary, #eee);
+}
+
+.saf-picker-card-path {
+  padding: 0 8px 4px;
+  font-size: 10px;
+  color: var(--color-text-secondary, #999);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--color-text-primary, #eee);
 }
 
 .saf-picker-card-tags {

@@ -4,7 +4,7 @@
 import { MAX_SCAN_DEPTH, MAX_SCAN_FILES, MAX_SCAN_DIRS } from "./audio-catalog-data.js";
 import { isSupportedAudioPath, isExcludedAudioPath } from "./audio-catalog-utils.js";
 
-const MODULE_ID = "simone-aura-forge";
+const MODULE_ID = "simone-homebrew";
 
 function resolveBrowseDir(currentPath, dirEntry) {
   const raw = typeof dirEntry === "string"

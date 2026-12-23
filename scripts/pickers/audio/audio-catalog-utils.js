@@ -11,6 +11,26 @@ export function normalizeAudioText(filePath) {
   return filePath.toLowerCase().replace(/\\/g, "/");
 }
 
+function hashPath(value) {
+  let hash = 0x811c9dc5;
+  for (const char of String(value ?? "").replace(/\\/g, "/")) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+export function sameLocationPath(a, b) {
+  const normalize = value => String(value ?? "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+  return normalize(a) === normalize(b);
+}
+
+export function makeUserLocationId(dirPath) {
+  const normalized = String(dirPath ?? "").replace(/\\/g, "/").replace(/\/+$/, "");
+  const slug = normalized.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(-72) || "sounds";
+  return `user:${slug}:${hashPath(normalized)}`;
+}
+
 export function tokenizePath(filePath) {
   const normalized = normalizeAudioText(filePath);
   const segments = normalized.split("/");
@@ -48,9 +68,14 @@ export function formatCategoryPart(part) {
 export function pathToCategory(filePath) {
   const normalized = String(filePath ?? "").replace(/\\/g, "/");
 
-  if (normalized.startsWith("modules/psfx/library/")) {
+  if (normalized.startsWith('sounds/magic-spell/')) {
+    const theme=normalized.slice('sounds/magic-spell/'.length).split('/')[0];
+    return `Magic Spell / ${formatCategoryPart(theme)}`;
+  }
+
+  if (normalized.startsWith("forge-sounds/psfx/")) {
     const parts = normalized
-      .replace(/^modules\/psfx\/library\//, "")
+      .replace(/^forge-sounds\/psfx\//, "")
       .split("/")
       .slice(0, -1)
       .filter(p => p && !/^v\d+$/i.test(p) && !/^\d+$/.test(p));
@@ -64,6 +89,15 @@ export function pathToCategory(filePath) {
       .slice(0, -1)
       .filter(p => p && !/^v\d+$/i.test(p) && !/^\d+$/.test(p));
     return parts.slice(0, 2).map(formatCategoryPart).join(" / ") || "SoundFx Library";
+  }
+
+  if (normalized.startsWith("modules/dnd5e-animations/assets/sounds/")) {
+    const parts = normalized
+      .replace(/^modules\/dnd5e-animations\/assets\/sounds\//, "")
+      .split("/")
+      .slice(0, -1)
+      .filter(Boolean);
+    return parts.slice(0, 2).map(formatCategoryPart).join(" / ") || "D&D 5e Animations";
   }
 
   const parts = normalized.replace(/^sounds\//, "").split("/");
@@ -89,12 +123,23 @@ export function buildSound(filePath, locationId, metadata = {}) {
   };
 }
 
+export function buildUniqueSoundIds(sounds) {
+  const bases = sounds.map(sound => sound.id);
+  const totals = new Map();
+  for (const base of bases) totals.set(base, (totals.get(base) ?? 0) + 1);
+  const ordinals = new Map();
+  return bases.map(base => {
+    const ordinal = (ordinals.get(base) ?? 0) + 1;
+    ordinals.set(base, ordinal);
+    return (totals.get(base) ?? 0) > 1 && ordinal > 1 ? `${base}~${ordinal}` : base;
+  });
+}
+
 export function buildLocation(id, label, path, removable, soundPaths) {
+  const sounds = soundPaths.map(f => typeof f === "string" ? buildSound(f, id) : buildSound(f.path, id, f));
+  const uniqueIds = buildUniqueSoundIds(sounds);
   return {
     id, label, path, removable,
-    sounds: soundPaths.map(f => {
-      if (typeof f === "string") return buildSound(f, id);
-      return buildSound(f.path, id, f);
-    }),
+    sounds: sounds.map((sound, index) => ({ ...sound, id: uniqueIds[index] })),
   };
 }

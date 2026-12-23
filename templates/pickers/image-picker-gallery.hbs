@@ -1,0 +1,17 @@
+<section class="sip-image-gallery-container">
+  <div class="sip-image-gallery sip-image-gallery--{{view}}" aria-label="Immagini disponibili">
+    {{#each images}}
+      <button type="button" class="sip-image-card {{#if selected}}selected{{/if}}" data-sip-image-key="{{key}}" title="{{url}}" aria-pressed="{{selected}}">
+        <span class="sip-image-card-preview"><img alt="" data-sip-thumb="{{key}}" decoding="async" loading="lazy"><i class="fa-regular fa-image" aria-hidden="true"></i></span>
+        <span class="sip-image-card-info"><strong>{{name}}</strong><small>{{relativeDir}}</small></span>
+      </button>
+    {{/each}}
+  </div>
+  {{#unless hasImages}}
+    <div class="sip-image-empty">
+      <i class="fa-regular fa-images"></i>
+      <p>{{emptyMessage}}</p>
+      {{#if canManage}}<button type="button" data-sip-action="manage">Configura librerie</button>{{/if}}
+    </div>
+  {{/unless}}
+</section>
